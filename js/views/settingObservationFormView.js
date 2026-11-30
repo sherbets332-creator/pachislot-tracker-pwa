@@ -376,6 +376,7 @@ function readForm(container, logs = null) {
     direct_at_count: val("f-direct-at-count"),
     yagyu_count: val("f-yagyu-count"),
     sc_count: val("f-sc-count"),
+    aoharu_count: val("f-aoharu-count"),
     chance_eye_count: val("f-chance-eye-count"),
     chance_eye_win_count: val("f-chance-eye-win-count"),
     mongoose_left_count: val("f-mongoose-left-count"),
@@ -430,7 +431,7 @@ export async function renderSettingObservationForm(
     total_game_count: observation?.total_game_count ?? "", // 空欄＝記録していない（任意項目）
     at_count:
       observation?.at_count ??
-      (["tokyo_ghoul", "shinuchi_yoshimune", "jyuuou"].includes(reference.MACHINE_KEY) ? "" : 0),
+      (["tokyo_ghoul", "shinuchi_yoshimune", "jyuuou", "ao_buta"].includes(reference.MACHINE_KEY) ? "" : 0),
     bonus_direct_count: observation?.bonus_direct_count ?? "", // 空欄＝数えていない（推定に使わない）
     bonus_count: observation?.bonus_count ?? "",
     st_count: observation?.st_count ?? "",
@@ -444,6 +445,7 @@ export async function renderSettingObservationForm(
     direct_at_count: observation?.direct_at_count ?? "",
     yagyu_count: observation?.yagyu_count ?? "",
     sc_count: observation?.sc_count ?? "",
+    aoharu_count: observation?.aoharu_count ?? "",
     chance_eye_count: observation?.chance_eye_count ?? "",
     chance_eye_win_count: observation?.chance_eye_win_count ?? "",
     mongoose_left_count: observation?.mongoose_left_count ?? "",
@@ -485,6 +487,7 @@ export async function renderSettingObservationForm(
   const isTokyoGhoul = reference.MACHINE_KEY === "tokyo_ghoul";
   const isShinuchiYoshimune = reference.MACHINE_KEY === "shinuchi_yoshimune";
   const isJyuuou = reference.MACHINE_KEY === "jyuuou";
+  const isAoButa = reference.MACHINE_KEY === "ao_buta";
   const supportsDwin = isOtome;
   const hasPeriodLog =
     typeof reference.summarizePeriodLog === "function" || typeof reference.summarizePeriodStats === "function";
@@ -549,7 +552,9 @@ export async function renderSettingObservationForm(
                 ? "マイスロ中断データの『通常プレイ数』（CZ込みではない方）。解析値の分母定義は未確認のため要検証です。"
                 : isJyuuou
                   ? "通常時のゲーム数。SC初当たりの分母は、ここからSC1回につき29Gを引いた値を暫定で使います（要検証）。"
-                  : "AT・ボーナス消化中を除いた、通常時のゲーム数。AT初当たり確率の分母はこちらを使います。"
+                  : isAoButa
+                    ? "初当たり・アオハルチャンスの分母は未確認です。暫定的に通常ゲーム数を使います（要検証）。"
+                    : "AT・ボーナス消化中を除いた、通常時のゲーム数。AT初当たり確率の分母はこちらを使います。"
         }</div>
       </div>
       <div class="field">
@@ -622,6 +627,15 @@ export async function renderSettingObservationForm(
         <label>CZで柳生だった回数（任意）</label>
         <input type="number" id="f-yagyu-count" min="0" inputmode="numeric" placeholder="数えていなければ空欄" value="${values.yagyu_count ?? ""}">
         <div class="hint">マイスロ中断データの「悪人成敗チャンス 柳生」の成功数ではなく<strong>総回数</strong>を入力。CZ総回数以下にしてください。</div>
+      </div>` : isAoButa ? `
+      <div class="field">
+        <label>青春ボーナス初当たり回数（任意）</label>
+        <input type="number" id="f-at-count" min="0" inputmode="numeric" placeholder="数えていなければ空欄" value="${values.at_count ?? ""}">
+      </div>
+      <div class="field">
+        <label>アオハルチャンス回数（任意）</label>
+        <input type="number" id="f-aoharu-count" min="0" inputmode="numeric" placeholder="数えていなければ空欄" value="${values.aoharu_count ?? ""}">
+        <div class="hint">解析値は、通常時のレア小役・かえでスタンプMAX・咲太クエスト達成の合算です。画面で数える回数と同じ定義かは未確認です（要検証）。</div>
       </div>` : isJyuuou ? `
       <div class="field">
         <label>SC（サバンナチャンス）初当たり回数（任意）</label>
@@ -1220,6 +1234,7 @@ export async function renderSettingObservationForm(
     "f-direct-at-count",
     "f-yagyu-count",
     "f-sc-count",
+    "f-aoharu-count",
     "f-chance-eye-count",
     "f-chance-eye-win-count",
     "f-mongoose-left-count",

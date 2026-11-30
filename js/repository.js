@@ -535,7 +535,7 @@ function buildSettingObservationFields(form) {
   const gameCount = parseIntField(form.game_count, "通常ゲーム数", { required: false, minimum: 0 });
   // 東京喰種・真打 吉宗は空欄＝未計測を0回と区別する。戦国乙女5は従来どおり空欄を0回として扱う。
   const atCount =
-    form.machine_key === "tokyo_ghoul" || form.machine_key === "shinuchi_yoshimune" || form.machine_key === "jyuuou"
+    form.machine_key === "tokyo_ghoul" || form.machine_key === "shinuchi_yoshimune" || form.machine_key === "jyuuou" || form.machine_key === "ao_buta"
       ? parseOptionalCount(form.at_count, "AT初当たり回数")
       : parseIntField(form.at_count, "AT当選回数", { required: false, minimum: 0 });
   // 総ゲーム数（AT消化分も含む）は空欄＝「記録していない」としてnullのまま保存する（推定には使わない）。
@@ -565,6 +565,7 @@ function buildSettingObservationFields(form) {
   const directAtCount = parseOptionalCount(form.direct_at_count, "直撃AT回数");
   const yagyuCount = parseOptionalCount(form.yagyu_count, "柳生回数");
   const scCount = parseOptionalCount(form.sc_count, "SC初当たり回数");
+  const aoharuCount = parseOptionalCount(form.aoharu_count, "アオハルチャンス回数");
   const chanceEyeCount = parseOptionalCount(form.chance_eye_count, "チャンス目回数");
   const chanceEyeWinCount = parseOptionalCount(form.chance_eye_win_count, "チャンス目直撃当選回数");
   const mongooseLeftCount = parseOptionalCount(form.mongoose_left_count, "マングース左向き回数");
@@ -619,6 +620,7 @@ function buildSettingObservationFields(form) {
     direct_at_count: directAtCount,
     yagyu_count: yagyuCount,
     sc_count: scCount,
+    aoharu_count: aoharuCount,
     chance_eye_count: chanceEyeCount,
     chance_eye_win_count: chanceEyeWinCount,
     mongoose_left_count: mongooseLeftCount,

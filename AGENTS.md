@@ -94,6 +94,7 @@ mainブランチにpushすると自動で再デプロイされる。
 - 設定が5段階など「存在しない設定」がある機種（獣王は設定3なし）は、機種モジュールに`NONEXISTENT_SETTING_INDEXES`（0始まり、設定3＝[2]）を
   持たせる。確率配列は長さ6のまま、その位置に`null`を入れる。`estimateSettingLikelihoods(samples, { excludeIndexes })`が尤度0にして
   残りで正規化し、`buildEstimateWithHints`が内訳にも渡して`nonexistentSettingIndexes`を返す。画面のバー・内訳はその設定の行を出さない
+- 青ブタ（`aoButa.js`）は設定1の数値が非公開のため、`NONEXISTENT_SETTING_INDEXES = [0]`で設定1を推定対象外にしている（獣王の設定3と同じ仕組み）。設定1は「デモ画面で下パネル消灯」のチェック項目で記録。`at_count`＝青春ボーナス初当たり、`aoharu_count`＝アオハルチャンス回数。設定1の数値が公開されたら、配列のnullを埋めてこの除外を外すこと
 - 一覧（`settingToolView.js`）の回数表示は`summarizeObservationCounts`。記録していない項目（null）は出さない
   （かつては「AT null回」と出ていた）
 - QRコード読み取り(`js/ui/qrScan.js`)は`js/vendor/jsQR.js`（Apache-2.0、vendored）を使う。250KB程度と

@@ -1037,3 +1037,33 @@ await test("設定判別ツール一覧: 記録していない回数（null）�
 });
 
 
+
+await test("観測記録フォーム: 青ブタの専用項目が出て、設定1がバーに出ない。保存・再表示できる", async (db, container) => {
+  const shopId = await createShop(db, { name: "店V", exchange_rate: "20", lending_rate: "20" });
+  const machineId = await createMachine(db, { name: "L青春ブタ野郎はバニーガール先輩の夢を見ない" });
+  await renderSettingObservationForm(container, db, { shopId, machineId });
+  assert.ok(container.querySelector("#f-at-count"));
+  assert.ok(container.querySelector("#f-aoharu-count"));
+  assert.equal(container.querySelector("#period-card"), null);
+
+  container.querySelector("#f-game-count").value = "3000";
+  container.querySelector("#f-at-count").value = "10";
+  fireEvent(container.querySelector("#f-at-count"), "input");
+  await wait();
+  const panelNode = container.querySelector("#estimate-panel").cloneNode(true);
+  panelNode.querySelector("p").remove();
+  const panel = panelNode.textContent;
+  assert.ok(!panel.includes("設定1"), "設定1がバーに出ている");
+  assert.match(panel, /設定6/);
+  assert.match(panel, /設定2・3・4・5・6：/);
+
+  const { createSettingObservation } = await import("../../repository.js");
+  const id = await createSettingObservation(db, {
+    machine_key: "ao_buta", shop_id: shopId, machine_id: machineId, play_date: "2026-11-30",
+    game_count: "3000", at_count: "10", aoharu_count: "40",
+  });
+  const { getSettingObservation } = await import("../../repository.js");
+  const saved = await getSettingObservation(db, id);
+  assert.equal(saved.aoharu_count, 40);
+  assert.equal(saved.at_count, 10);
+});
