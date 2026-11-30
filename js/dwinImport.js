@@ -93,6 +93,7 @@ export function matchEndingStampFromImages(endingStamps, imageNames) {
  * @param {Document} doc
  * @param {{ENDING_STAMPS: object[]}} reference 対象機種のsettingReferenceモジュール
  * @returns {{totalGameCount: number|null, normalGameCount: number|null,
+ *            normalGameCountDerived: {value:number, count:number, rowLabel:string}|null,
  *            maxEndingStamp: string|null, atGameCountDerived: {value:number, scopeLabel:string}|null,
  *            referenceRows: {label:string, value:string}[]}}
  */
@@ -111,7 +112,13 @@ export function parseDwinDocument(doc, reference) {
   const derived = source ? deriveGameCountFromRateRow(rows, source.rowLabel) : null;
   const atGameCountDerived = derived ? { ...derived, scopeLabel: source.scopeLabel, rowLabel: source.rowLabel } : null;
 
-  return { totalGameCount, normalGameCount, maxEndingStamp, atGameCountDerived, referenceRows };
+  // 通常ゲーム数：ページに「通常ゲーム数」が無い機種（青ブタ）は、機種モジュールが指定した行の
+  // 「N回 / 1/X」から分母を逆算した値を目安として使う。回数Nもそのまま初当たり回数として返す。
+  const normalSource = reference?.DWIN_NORMAL_GAME_SOURCE;
+  const normalDerived = normalGameCount === null && normalSource ? deriveGameCountFromRateRow(rows, normalSource.rowLabel) : null;
+  const normalGameCountDerived = normalDerived ? { ...normalDerived, rowLabel: normalSource.rowLabel } : null;
+
+  return { totalGameCount, normalGameCount, normalGameCountDerived, maxEndingStamp, atGameCountDerived, referenceRows };
 }
 
 /**

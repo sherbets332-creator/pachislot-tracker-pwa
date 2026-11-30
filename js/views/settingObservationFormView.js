@@ -488,7 +488,7 @@ export async function renderSettingObservationForm(
   const isShinuchiYoshimune = reference.MACHINE_KEY === "shinuchi_yoshimune";
   const isJyuuou = reference.MACHINE_KEY === "jyuuou";
   const isAoButa = reference.MACHINE_KEY === "ao_buta";
-  const supportsDwin = isOtome;
+  const supportsDwin = isOtome || isAoButa;
   const hasPeriodLog =
     typeof reference.summarizePeriodLog === "function" || typeof reference.summarizePeriodStats === "function";
   const hasMikoLog = typeof reference.summarizeMikoLog === "function";
@@ -515,10 +515,11 @@ export async function renderSettingObservationForm(
       ${supportsDwin ? `<div class="card" id="dwin-card">
         <h2 style="margin-top:0;">打-WINから読み込む（任意）</h2>
         <div class="hint small muted">
-          平和の実機データ確認サービス「打-WIN LITE」のURLを貼るか、QRコードを撮影すると、
-          総ゲーム数・通常ゲーム数・終了画面スタンプを自動で反映します。それ以外の項目
-          （戦国乙女ボーナス回数など）は用語の意味が完全に一致するか確認できていないため、
-          参考表示するだけで自動入力はしません。
+          平和の実機データ確認サービス「打-WIN LITE」のURLを貼るか、QRコードを撮影すると、${
+            isAoButa
+              ? "総ゲーム数を自動で反映します。通常ゲーム数と青春ボーナス初当たり回数は、ボーナス初当たりの回数・確率から逆算した目安を（空欄のときだけ）入れます。それ以外の項目は意味が一致するか確認できていないため、参考表示するだけです。"
+              : "総ゲーム数・通常ゲーム数・終了画面スタンプを自動で反映します。それ以外の項目（戦国乙女ボーナス回数など）は用語の意味が完全に一致するか確認できていないため、参考表示するだけで自動入力はしません。"
+          }
         </div>
         <div class="field" style="display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;">
           <div style="flex:1;min-width:10em;">
@@ -1135,6 +1136,19 @@ export async function renderSettingObservationForm(
       $("f-total-game-count").value = data.totalGameCount;
       filled.push("総ゲーム数");
     }
+    // 通常ゲーム数・初当たり回数：打-WINに通常ゲーム数の行が無い機種は、初当たりの確率から逆算した目安を入れる。
+    // 手で入れた値があれば上書きしない（通常ゲーム数は空欄か0のときだけ）。
+    if (data.normalGameCountDerived && $("f-game-count")) {
+      const current = $("f-game-count").value;
+      if (current === "" || Number(current) === 0) {
+        $("f-game-count").value = data.normalGameCountDerived.value;
+        filled.push(`通常ゲーム数（${data.normalGameCountDerived.rowLabel}から逆算した目安）`);
+        if ($("f-at-count") && !$("f-at-count").readOnly && $("f-at-count").value === "") {
+          $("f-at-count").value = data.normalGameCountDerived.count;
+          filled.push("初当たり回数");
+        }
+      }
+    }
     if (data.maxEndingStamp && $("f-max-ending-stamp")) {
       $("f-max-ending-stamp").value = data.maxEndingStamp;
       filled.push("終了画面スタンプ");
@@ -1146,7 +1160,7 @@ export async function renderSettingObservationForm(
         filled.push(`AT中ゲーム数（${data.atGameCountDerived.scopeLabel}・打-WINの確率から逆算）`);
       }
     }
-    ["f-game-count", "f-total-game-count", "f-max-ending-stamp", "f-at-game-count"].forEach((id) => {
+    ["f-game-count", "f-total-game-count", "f-max-ending-stamp", "f-at-game-count", "f-at-count"].forEach((id) => {
       if ($(id)) $(id).dispatchEvent(new Event("change", { bubbles: true }));
     });
     return filled;

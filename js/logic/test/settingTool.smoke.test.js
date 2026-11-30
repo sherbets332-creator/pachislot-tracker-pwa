@@ -1067,3 +1067,36 @@ await test("観測記録フォーム: 青ブタの専用項目が出て、設定
   assert.equal(saved.aoharu_count, 40);
   assert.equal(saved.at_count, 10);
 });
+
+await test("観測記録フォーム: 青ブタは打-WINのボーナス初当たり回数・確率から通常ゲーム数と初当たり回数を逆算して入れる（手入力済みなら上書きしない）", async (db, container) => {
+  const shopId = await createShop(db, { name: "店X", exchange_rate: "20", lending_rate: "20" });
+  const machineId = await createMachine(db, { name: "L青春ブタ野郎はバニーガール先輩の夢を見ない" });
+  await renderSettingObservationForm(container, db, { shopId, machineId });
+  assert.ok(container.querySelector("#dwin-card"));
+  const html = `<!doctype html><html><body><table class="table2"><tbody>
+    <tr><td>総ゲーム数</td><td>4,435 ゲーム</td></tr>
+    <tr><td>ボーナス初当たり回数（確率）</td><td>11 回<br>1/271.1</td></tr>
+    <tr><td>アオハルチャンス回数（確率）</td><td>35 回<br>1/71.1</td></tr>
+  </tbody></table></body></html>`;
+  const originalFetch = global.fetch;
+  global.fetch = async () => ({ ok: true, status: 200, text: async () => html });
+  try {
+    container.querySelector("#f-dwin-url").value = "https://dwlite.heiwa.jp/ps/dummy";
+    container.querySelector("#dwin-load-btn").click();
+    await wait();
+    assert.equal(container.querySelector("#f-game-count").value, "2982");
+    assert.equal(container.querySelector("#f-at-count").value, "11");
+    assert.equal(container.querySelector("#f-total-game-count").value, "4435");
+    assert.equal(container.querySelector("#f-aoharu-count").value, "", "アオハルチャンスは自動入力しない");
+    assert.match(container.querySelector("#dwin-status").textContent, /逆算した目安/);
+
+    container.querySelector("#f-game-count").value = "3100";
+    container.querySelector("#f-at-count").value = "12";
+    container.querySelector("#dwin-load-btn").click();
+    await wait();
+    assert.equal(container.querySelector("#f-game-count").value, "3100");
+    assert.equal(container.querySelector("#f-at-count").value, "12");
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

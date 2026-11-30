@@ -95,6 +95,7 @@ mainブランチにpushすると自動で再デプロイされる。
   持たせる。確率配列は長さ6のまま、その位置に`null`を入れる。`estimateSettingLikelihoods(samples, { excludeIndexes })`が尤度0にして
   残りで正規化し、`buildEstimateWithHints`が内訳にも渡して`nonexistentSettingIndexes`を返す。画面のバー・内訳はその設定の行を出さない
 - 青ブタ（`aoButa.js`）は設定1の数値が非公開のため、`NONEXISTENT_SETTING_INDEXES = [0]`で設定1を推定対象外にしている（獣王の設定3と同じ仕組み）。設定1は「デモ画面で下パネル消灯」のチェック項目で記録。`at_count`＝青春ボーナス初当たり、`aoharu_count`＝アオハルチャンス回数。設定1の数値が公開されたら、配列のnullを埋めてこの除外を外すこと
+- 青ブタは打-WINに「通常ゲーム数」の行が無いため、機種モジュールの`DWIN_NORMAL_GAME_SOURCE`（「ボーナス初当たり回数（確率）」）の分母から通常ゲーム数の目安を逆算し、回数も`at_count`に入れる（どちらも空欄・0のときだけ）。打-WINの確率は行ごとに分母が違う（区間を除外しているとみられる）ので、アオハルチャンス行などは自動入力しない
 - 一覧（`settingToolView.js`）の回数表示は`summarizeObservationCounts`。記録していない項目（null）は出さない
   （かつては「AT null回」と出ていた）
 - QRコード読み取り(`js/ui/qrScan.js`)は`js/vendor/jsQR.js`（Apache-2.0、vendored）を使う。250KB程度と
