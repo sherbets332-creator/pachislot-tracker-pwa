@@ -1100,3 +1100,25 @@ await test("観測記録フォーム: 青ブタは打-WINのボーナス初当�
     global.fetch = originalFetch;
   }
 });
+
+await test("観測記録フォーム: AI評価の依頼文をコピーできる（店舗名・台番号・メモは入らない）", async (db, container) => {
+  const shopId = await createShop(db, { name: "秘密ホール本店", exchange_rate: "20", lending_rate: "20" });
+  const machineId = await createMachine(db, { name: "L戦国乙女5 業火を穿つ宿焔の双刃" });
+  await renderSettingObservationForm(container, db, { shopId, machineId });
+  container.querySelector("#f-machine-number").value = "656";
+  container.querySelector("#f-game-count").value = "2816";
+  container.querySelector("#f-memo").value = "朝イチの秘密メモ";
+
+  let copied = null;
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: { clipboard: { writeText: async (text) => { copied = text; } } },
+  });
+  container.querySelector("#ai-review-copy-btn").click();
+  await wait();
+  assert.ok(copied, "コピーされていない");
+  assert.match(copied, /設定推測の根拠/);
+  assert.match(copied, /likelihood_percent/);
+  for (const secret of ["秘密ホール", "656", "秘密メモ"]) assert.ok(!copied.includes(secret), secret);
+  assert.match(container.querySelector("#anon-export-status").textContent, /依頼文をコピーしました/);
+});

@@ -24,6 +24,7 @@ import {
   buildAnonymousExportFilename,
   EXPORT_DESCRIPTION,
 } from "../logic/anonymousExport.js";
+import { buildAiReviewPrompt } from "../logic/aiReviewPrompt.js";
 import { buildUrl, navigate } from "../router.js";
 
 function formatPercent(value, digits = 1) {
@@ -859,6 +860,7 @@ export async function renderSettingObservationForm(
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">
           <button type="button" class="btn btn-sm" id="anon-export-file-btn">ファイルに書き出す</button>
           <button type="button" class="btn btn-sm" id="anon-export-copy-btn">コピーする</button>
+          <button type="button" class="btn btn-sm" id="ai-review-copy-btn">AIに評価を依頼する文章をコピー</button>
         </div>
         <div class="small muted" id="anon-export-status"></div>
       </div>
@@ -1318,6 +1320,16 @@ export async function renderSettingObservationForm(
       $("anon-export-status").textContent = "コピーしました。そのまま貼り付けてください。";
     } catch {
       $("anon-export-status").textContent = "コピーできませんでした。「ファイルに書き出す」を使ってください。";
+    }
+  });
+
+  $("ai-review-copy-btn").addEventListener("click", async () => {
+    const { exported } = buildAnonymousExportJson();
+    try {
+      await navigator.clipboard.writeText(buildAiReviewPrompt(exported, reference));
+      $("anon-export-status").textContent = "依頼文をコピーしました。Claudeなどのチャットに貼り付けてください（店舗名・台番号・メモは含みません）。";
+    } catch {
+      $("anon-export-status").textContent = "コピーできませんでした。";
     }
   });
 
