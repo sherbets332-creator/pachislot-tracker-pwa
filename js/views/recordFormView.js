@@ -17,7 +17,7 @@ import {
 } from "../repository.js";
 import { calculateLendingReference } from "../logic/profitCalculator.js";
 import { toHalfWidth } from "../logic/validation.js";
-import { commas, profitClass, escapeHtml, todayDateString } from "../ui/format.js";
+import { commas, profitClass, escapeHtml, todayDateString, yearMonthQuery } from "../ui/format.js";
 import { setFlash } from "../ui/flash.js";
 import { buildUrl, navigate } from "../router.js";
 
@@ -172,7 +172,7 @@ export async function renderRecordForm(container, db, { recordId = null, date = 
       </div>
 
       <button type="submit" class="btn btn-primary">保存</button>
-      <a class="btn" href="${buildUrl("/calendar")}">戻る</a>
+      <a class="btn" href="${buildUrl("/calendar", yearMonthQuery(values.play_date))}">戻る</a>
       ${isEdit ? '<button type="button" class="btn btn-danger" id="delete-record-btn" style="float:right;">削除</button>' : ""}
     </form>
   `;
@@ -296,7 +296,7 @@ export async function renderRecordForm(container, db, { recordId = null, date = 
         await createRecord(db, form);
         setFlash("記録を保存しました。");
       }
-      navigate("/calendar");
+      navigate("/calendar", yearMonthQuery(form.play_date)); // 保存した記録の月のカレンダーへ戻る
     } catch (err) {
       if (err instanceof ValidationError) {
         await renderRecordForm(container, db, { recordId, date, errorMessage: err.message, formOverride: form });
@@ -312,7 +312,7 @@ export async function renderRecordForm(container, db, { recordId = null, date = 
       try {
         await deleteRecord(db, recordId);
         setFlash("記録を削除しました。");
-        navigate("/calendar");
+        navigate("/calendar", yearMonthQuery(values.play_date));
       } catch (err) {
         await renderRecordForm(container, db, { recordId, date, errorMessage: err.message });
       }

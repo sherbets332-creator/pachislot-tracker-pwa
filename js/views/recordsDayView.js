@@ -2,7 +2,7 @@
  * 日別の記録一覧。Flask版 templates/records/day.html 相当。
  */
 import { getRecordsForDate, computeDisplayProfits, getShop, getMachine, deleteRecord } from "../repository.js";
-import { commas, profitClass, escapeHtml } from "../ui/format.js";
+import { commas, profitClass, escapeHtml, yearMonthQuery } from "../ui/format.js";
 import { renderFlash, setFlash } from "../ui/flash.js";
 import { buildUrl, navigate } from "../router.js";
 
@@ -52,7 +52,7 @@ export async function renderRecordsDay(container, db, date) {
       <a class="btn btn-primary btn-sm" href="${buildUrl("/records/new", { date })}">+ 新規登録</a>
     </div>
     ${listHtml}
-    <a class="btn mt-3" href="${buildUrl("/calendar")}">カレンダーに戻る</a>
+    <a class="btn mt-3" href="${buildUrl("/calendar", yearMonthQuery(date))}">カレンダーに戻る</a>
   `;
 
   container.querySelectorAll(".menu-toggle").forEach((btn) => {

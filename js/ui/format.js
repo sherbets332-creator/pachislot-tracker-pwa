@@ -30,6 +30,15 @@ export function formatDate(year, month, day) {
   return `${String(year).padStart(4, "0")}-${pad2(month)}-${pad2(day)}`;
 }
 
+/**
+ * "2026-08-15" → { year: 2026, month: 8 }。カレンダーへ戻るとき、その日付の月を開くためのクエリ用。
+ * 日付が不正なら {}（＝カレンダーは今月を開く）。
+ */
+export function yearMonthQuery(dateStr) {
+  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(String(dateStr ?? ""));
+  return match ? { year: Number(match[1]), month: Number(match[2]) } : {};
+}
+
 export function todayDateString() {
   const now = new Date();
   return formatDate(now.getFullYear(), now.getMonth() + 1, now.getDate());

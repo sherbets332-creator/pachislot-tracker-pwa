@@ -141,12 +141,43 @@ await test("記録フォーム: 新規登録が保存され、カレンダーに
   container.querySelector("#record-form").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
   await wait();
 
-  assert.equal(dom.window.location.hash, "#/calendar", "保存後にカレンダーへ遷移するはず");
+  assert.equal(dom.window.location.hash, "#/calendar?year=2026&month=9", "保存後は、記録した日付の月のカレンダーへ遷移するはず");
 
   const all = await getAll(db, STORE_NAMES.RECORDS);
   assert.equal(all.length, 1);
   assert.equal(all[0].payout_count, 1500);
   assert.equal(all[0].saved_ball_earned, 1500); // 回収枚数入力で貯玉獲得数も自動連動しているはず
+});
+
+await test("カレンダーへ戻る: 日別一覧・記録フォームの戻るリンクと、編集の保存・削除後は、その記録の月を開く", async (db, container) => {
+  const shopId = await createShop(db, { name: "テスト店", exchange_rate: "20", lending_rate: "20" });
+  const machineId = await createMachine(db, { name: "テスト機種" });
+  const recordId = await createRecord(db, {
+    play_date: "2026-03-05", shop_id: String(shopId), machine_id: String(machineId),
+    cash_investment: "0", saved_ball_used: "0", payout_count: "1000", saved_ball_earned: "0",
+  });
+
+  await renderRecordsDay(container, db, "2026-03-05");
+  assert.equal(container.querySelector("a.btn.mt-3").getAttribute("href"), "#/calendar?year=2026&month=3");
+
+  await renderRecordForm(container, db, { recordId });
+  const backLink = [...container.querySelectorAll("a.btn")].find((a) => a.textContent.trim() === "戻る");
+  assert.equal(backLink.getAttribute("href"), "#/calendar?year=2026&month=3");
+
+  dom.window.location.hash = "#/records/1/edit";
+  container.querySelector("#record-form").dispatchEvent(new dom.window.Event("submit", { bubbles: true, cancelable: true }));
+  await wait();
+  assert.equal(dom.window.location.hash, "#/calendar?year=2026&month=3", "編集の保存後は、記録の月のカレンダーへ");
+
+  await renderRecordForm(container, db, { recordId });
+  dom.window.location.hash = "#/records/1/edit";
+  const originalConfirm = dom.window.confirm;
+  dom.window.confirm = () => true;
+  global.window.confirm = dom.window.confirm;
+  container.querySelector("#delete-record-btn").click();
+  await wait();
+  dom.window.confirm = originalConfirm;
+  assert.equal(dom.window.location.hash, "#/calendar?year=2026&month=3", "削除後も、記録の月のカレンダーへ");
 });
 
 await test("記録フォーム: バリデーションエラー時は同じ画面にエラー表示（入力値は保持）", async (db, container) => {
