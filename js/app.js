@@ -106,9 +106,9 @@ addRoute("/machines/:id/edit", async (container, params) => {
   await renderMachineForm(container, db, { machineId: Number(params.id) });
 });
 
-addRoute("/reports", async (container) => {
+addRoute("/reports", async (container, params, query) => {
   const db = await dbPromise;
-  await renderReports(container, db);
+  await renderReports(container, db, query);
 });
 
 addRoute("/settings", async (container) => {

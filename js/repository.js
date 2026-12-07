@@ -13,6 +13,7 @@ import { STORE_NAMES, getAll, getAllByIndex, getById, add, put, remove, nameExis
 import { calculateProfit, summarizeSavedBallUsageGain } from "./logic/profitCalculator.js";
 import { getBalance, getBalanceHistory, getLedger } from "./logic/savedBallLedger.js";
 import { recalculateShopLedger } from "./logic/savedBallRealization.js";
+import { pyRound } from "./logic/numberUtils.js";
 import {
   ValidationError,
   checkBalanceNeverNegative,
@@ -898,15 +899,22 @@ async function getAllRecordsWithDisplayProfit(db) {
   return records.map((r) => ({ ...r, display_profit: displayProfits.get(r.id) ?? r.profit_amount }));
 }
 
-/** 年別集計。新しい年が先頭になるよう降順で返す。 */
+/** 1件の記録の回収額（獲得枚数×換金レート、円）。貯玉使用分は含まない。 */
+function recordPayoutAmount(record) {
+  return pyRound((record.payout_count || 0) * (record.exchange_rate_used || 0));
+}
+
+/** 年別集計。新しい年が先頭になるよう降順で返す。cashInvestment=総現金投資額、payoutAmount=回収額。 */
 export async function getYearlyTotals(db) {
   const records = await getAllRecordsWithDisplayProfit(db);
   const byYear = new Map();
   for (const r of records) {
     const year = r.play_date.slice(0, 4);
-    const entry = byYear.get(year) || { year, playCount: 0, total: 0 };
+    const entry = byYear.get(year) || { year, playCount: 0, total: 0, cashInvestment: 0, payoutAmount: 0 };
     entry.playCount += 1;
     entry.total += r.display_profit;
+    entry.cashInvestment += r.cash_investment || 0;
+    entry.payoutAmount += recordPayoutAmount(r);
     byYear.set(year, entry);
   }
   return [...byYear.values()].sort((a, b) => b.year.localeCompare(a.year));
@@ -918,9 +926,11 @@ export async function getMonthlyTotals(db) {
   const byMonth = new Map();
   for (const r of records) {
     const ym = r.play_date.slice(0, 7);
-    const entry = byMonth.get(ym) || { ym, playCount: 0, total: 0 };
+    const entry = byMonth.get(ym) || { ym, playCount: 0, total: 0, cashInvestment: 0, payoutAmount: 0 };
     entry.playCount += 1;
     entry.total += r.display_profit;
+    entry.cashInvestment += r.cash_investment || 0;
+    entry.payoutAmount += recordPayoutAmount(r);
     byMonth.set(ym, entry);
   }
   return [...byMonth.values()].sort((a, b) => a.ym.localeCompare(b.ym));
